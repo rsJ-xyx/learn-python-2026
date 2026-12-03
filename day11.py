@@ -9,10 +9,9 @@
 #
 #   python day11.py
 
-
+from collections import deque
 # ---------------------------------------------------------------- Q1
 # 写 TreeNode 类：value / left / right，默认都是 None
-# TODO
 class TreeNode:
     def __init__(self, value, left=None, right=None):
         self.value = value
@@ -30,9 +29,36 @@ class TreeNode:
 # 提示：用 collections.deque 当队列。根先入队；
 #       每次弹出一个节点，依次从列表里取两个值当它的左右孩子，孩子非 None 就入队。
 #       遇到 None 就跳过（占位，但不入队）。
-# TODO
 def build_tree(values):
-    raise NotImplementedError
+    if not values:
+        return None
+    count = 0
+    root_deque = deque()
+    the_root = TreeNode(values[count])
+    root_deque.append(the_root)
+    count += 1
+    while True:
+        cur_node = root_deque.popleft()
+        if count >= len(values):
+            break
+        if values[count] is None:
+            pass
+        else:
+            node = TreeNode(values[count])
+            cur_node.left = node
+            root_deque.append(node)
+        count += 1
+
+        if count >= len(values):
+            break
+        if values[count] is None:
+            pass
+        else:
+            node = TreeNode(values[count])
+            cur_node.right = node
+            root_deque.append(node)
+        count += 1
+    return the_root
 
 
 # ---------------------------------------------------------------- Q3
@@ -42,15 +68,28 @@ def build_tree(values):
 #   postorder  左 → 右 → 根
 # TODO
 def preorder(node):
-    raise NotImplementedError
-
+    result = []
+    if node is not None:
+        result=[node.value]
+        result.extend(preorder(node.left))
+        result.extend(preorder(node.right))
+    return result
 
 def inorder(node):
-    raise NotImplementedError
-
+    result = []
+    if node is not None:
+        result.extend(inorder(node.left))
+        result.append(node.value)
+        result.extend(inorder(node.right))
+    return result
 
 def postorder(node):
-    raise NotImplementedError
+    result = []
+    if node is not None:
+        result.extend(postorder(node.left))
+        result.extend(postorder(node.right))
+        result.append(node.value)
+    return result
 
 
 # ---------------------------------------------------------------- Q4
@@ -59,19 +98,67 @@ def postorder(node):
 # 中序要想清楚：一路向左压栈，到底了再弹。
 # TODO
 def preorder_iter(node):
-    raise NotImplementedError
-
+    stack = [node]
+    result = []
+    while stack:
+        cur_node = stack.pop()
+        result.append(cur_node.value)
+        if cur_node.right:
+            stack.append(cur_node.right)
+        if cur_node.left:
+            stack.append(cur_node.left)
+    return result
 
 def inorder_iter(node):
-    raise NotImplementedError
+    stack = []
+    result = []
+    cur_node = node
+    while stack or cur_node:
+        while cur_node:
+            stack.append(cur_node)
+            cur_node = cur_node.left
+        cur_node = stack.pop()
+        result.append(cur_node.value)
+        cur_node = cur_node.right
+    return result
 
 
 # ---------------------------------------------------------------- Q5
 # 层序遍历（BFS）：用队列，一层一层地输出，返回 [1, 2, 3, 4, 5, 6]
 # 进阶（可选）：返回 [[1], [2, 3], [4, 5, 6]] 这种按层分组的形式
-# TODO
+#def level_order(node):
+    result = []
+    next_level = 1
+    count = 0
+    next_level_node = []
+    node_queue = deque()
+    node_queue.append(node)
+    while node_queue:
+        cur_node = node_queue.popleft()
+        next_level_node.append(cur_node.value)
+        count += 1
+        if count == next_level:
+            result.append(next_level_node)
+        next_level_node.append(cur_node.value)
+        if cur_node.left:
+            node_queue.append(cur_node.left)
+            next_level += 1
+        if cur_node.right:
+            node_queue.append(cur_node.right)
+            next_level += 1
+    return result
 def level_order(node):
-    raise NotImplementedError
+    result = []
+    node_queue = deque()
+    node_queue.append(node)
+    while node_queue:
+        cur_node = node_queue.popleft()
+        result.append(cur_node.value)
+        if cur_node.left:
+            node_queue.append(cur_node.left)
+        if cur_node.right:
+            node_queue.append(cur_node.right)
+    return result
 
 
 # ---------------------------------------------------------------- Q6
@@ -79,8 +166,30 @@ def level_order(node):
 #   tree_height(node)  → 树高，空树返回 0
 #   tree_size(node)    → 节点总数
 #   find(node, value)  → 找到返回节点，找不到返回 None
-# TODO
+def tree_height(node):
+    if node is None:
+        return 0
+    left,right = tree_height(node.left),tree_height(node.right)
+    return max(left,right) + 1
 
+def tree_size(node):
+    if node is None:
+        return 0
+    return len(preorder(node))
+
+def find(node, value):
+    if node is None:
+        return None
+    stack = [node]
+    while stack:
+        cur_node = stack.pop()
+        if value == cur_node.value:
+            return cur_node
+        if cur_node.right:
+            stack.append(cur_node.right)
+        if cur_node.left:
+            stack.append(cur_node.left)
+    return None
 
 # ---------------------------------------------------------------- Q7
 # 判断是不是二叉搜索树（BST）：左子树全部小于根，右子树全部大于根。
@@ -92,9 +201,11 @@ def level_order(node):
 #   6 在 5 的左子树里，比 5 大 → 违反 BST。
 #
 # 正解：中序遍历结果必须是严格递增的；或者递归时传上下界。
-# TODO
 def is_bst(node):
-    raise NotImplementedError
+    if node is None:
+        return False
+    result = inorder(node)
+    return all(result[i] < result[i+1] for i in range(len(result)-1))
 
 
 # ================================================================ 自测
@@ -122,6 +233,6 @@ if __name__ == "__main__":
     assert tree_height(None) == 0
 
     print("== day11 全部通过 ==")
+    print("=== 收工：git add . && git commit -m 'day11: 二叉树遍历' ===")
 
 
-print("=== 收工：git add . && git commit -m 'day11: 二叉树遍历' ===")
