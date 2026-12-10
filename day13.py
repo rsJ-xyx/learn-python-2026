@@ -14,7 +14,7 @@
 
 import json
 import os
-
+from data_structures import LinkedList,HashMap
 CONTACTS_FILE = "contacts.json"
 
 
@@ -26,8 +26,7 @@ CONTACTS_FILE = "contacts.json"
 # 记得把它们包进 `if __name__ == "__main__":`。
 #
 # 这一步做完，你的仓库就有了第一个"模块"，而不是一堆脚本。
-# TODO（写注释记录你挪了哪些、import 是否成功）
-
+#挪了Linkedlist HashMap Stack TreeNode
 
 # ---------------------------------------------------------------- Q2
 # 通讯录的数据长这样（先用普通 list[dict]，不依赖你自己写的类）：
@@ -35,9 +34,10 @@ CONTACTS_FILE = "contacts.json"
 #
 # 写 save_contacts(contacts, path=CONTACTS_FILE)：
 #   把列表写进 JSON 文件，要求中文可读（ensure_ascii=False）、缩进 2、末尾换行。
-# TODO
 def save_contacts(contacts, path=CONTACTS_FILE):
-    raise NotImplementedError
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(contacts, f, ensure_ascii=False,indent=2)
+        f.write("\n")
 
 
 # ---------------------------------------------------------------- Q3
@@ -47,9 +47,19 @@ def save_contacts(contacts, path=CONTACTS_FILE):
 #   ③ 读到的不是列表      → 打印提示，返回 []
 #
 # 提示：FileNotFoundError / json.JSONDecodeError / isinstance(data, list)
-# TODO
 def load_contacts(path=CONTACTS_FILE):
-    raise NotImplementedError
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            contacts = json.load(f)
+            if not isinstance(contacts, list):
+                print("读到的不是列表")
+                return []
+            return contacts
+    except FileNotFoundError:
+        return []
+    except json.JSONDecodeError:
+        print("文件不合法")
+        return []
 
 
 # ---------------------------------------------------------------- Q4
@@ -60,16 +70,84 @@ def load_contacts(path=CONTACTS_FILE):
 #   - 输入菜单时如果输的不是数字，提示重来，不能崩
 #   - 姓名重复时提示"已存在"
 # TODO
+def add_contact(contacts):
+    name = input("请输入姓名:").strip()
+    phone = input("输入电话号码:").strip()
+    email = input("输入邮箱:").strip()
+    if not name:
+        print("姓名不为空")
+        return False
+    if any(c["name"] == name for c in contacts):
+        print("姓名已存在")
+        return False
+    contacts.append({"name": name, "phone": phone, "email": email})
+    return True
+
+def show_contact(contacts):
+    if not contacts:
+        print("暂无联系人")
+        return
+    for contact in contacts:
+        print(contact["name"], contact["phone"], contact["email"])
+
+def find_contact(contacts):
+    if not contacts:
+        print("暂无联系人")
+        return
+    target_name = input("请输入联系人姓名:").strip()
+    for contact in contacts:
+        if contact["name"] == target_name:
+            print(contact)
+            return
+    print("未查找到该联系人")
+    return
+
+def delete_contact(contacts):
+    if not contacts:
+        print("暂无联系人")
+        return False
+    name = input("请输入联系人姓名:").strip()
+    for i,contact in enumerate(contacts):
+        if contact["name"] == name:
+            del contacts[i]
+            return True
+    else:
+        print("未查找到改联系人")
+        return False
+
 def run_cli():
     contacts = load_contacts()
-    raise NotImplementedError
+
+    while True:
+        print("\n1 添加   2 查看全部  3 按姓名查找 4 删除    5 退出")
+        choice = input("请选择:").strip()
+
+        if choice == "1":
+            if add_contact(contacts):
+                save_contacts(contacts)
+                print("已添加")
+        elif choice == "2":
+            show_contact(contacts)
+        elif choice == "3":
+            find_contact(contacts)
+        elif choice == "4":
+            if delete_contact(contacts):
+                save_contacts(contacts)
+                print("已删除")
+        elif choice == "5":
+            print("再见")
+            break
+        else:
+            print("请输入1-5")
 
 
 # ---------------------------------------------------------------- Q5（思考题，只写注释）
 # 为什么 set 和自定义对象不能直接 json.dump？
 # 提示：JSON 只认识 dict / list / str / int / float / bool / None 七种类型。
 # 那自定义对象怎么办？（关键词：__dict__、dataclasses.asdict）
-# TODO
+#JSON 只认识 7 种类型（dict/list/str/int/float/bool/null），set 和自定义对象不在其中。
+#json.dump(obj.__dict__, f)          简单粗暴，但嵌套对象会崩
+#dataclasses.asdict(obj)             推荐，递归处理
 
 
 # ================================================================ 自测
@@ -104,6 +182,6 @@ if __name__ == "__main__":
 
     os.remove(tmp)
     print("== day13 全部通过 ==")
+    print("=== 收工：git add . && git commit -m 'day13: JSON 持久化与通讯录' ===")
 
 
-print("=== 收工：git add . && git commit -m 'day13: JSON 持久化与通讯录' ===")
