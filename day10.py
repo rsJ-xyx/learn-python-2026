@@ -9,6 +9,7 @@
 # 为什么 key 必须是"可哈希"的类型（list 不行，因为它能变）。
 #
 #   python day10.py
+from data_structures import HashMap
 
 
 # ---------------------------------------------------------------- Q1
@@ -19,7 +20,7 @@ def hash_str(s, size):
     sum_string = 0
     for char in s:
         sum_string += ord(char)
-    return sum_string%size
+    return sum_string % size
 
 # ---------------------------------------------------------------- Q2
 # 实现 HashMap（骨架已给），用**链地址法**处理冲突：
@@ -31,68 +32,7 @@ def hash_str(s, size):
 #
 # 结构：self.buckets = [[], [], ...]，每个桶是一个列表，里面放 [key, value]。
 # 同一个桶里可能有多对，查找时要遍历桶内的列表比较 key。
-class HashMap:
-    def __init__(self, capacity=8):
-        self.capacity = capacity
-        self.buckets = [[] for _ in range(capacity)]
-        self.size = 0
 
-    def _index(self, key):
-        """算出 key 应该落在哪个桶。O(1)"""
-        return hash_str(str(key), self.capacity)
-
-    def put(self, key, value):
-        """把key和value存入哈希表。O(1)"""
-        bucket = self.buckets[self._index(key)]
-        for index,(k,v) in enumerate(bucket):
-            if key == k:
-                bucket[index] = (key,value)
-                return
-        if self.size/self.capacity > 0.75:
-            self._resize()
-        bucket = self.buckets[self._index(key)]
-        bucket.append((key,value))
-        self.size += 1
-
-
-
-    def get(self, key):
-        """取出key对应的value。O(1)"""
-        if self.buckets[self._index(key)]:
-            for (k, v) in self.buckets[self._index(key)]:
-                if k == key:
-                    return v
-        raise KeyError(key)
-
-
-
-    def delete(self, key):
-        """删除key对应的value。O(1)"""
-        if not self.buckets[self._index(key)]:
-            return False
-        for j,(k, v) in enumerate(self.buckets[self._index(key)]):
-            if k == key:
-                del self.buckets[self._index(key)][j]
-                self.size -= 1
-                return True
-        return False
-
-    def __len__(self):
-        return self.size
-
-    def __contains__(self, key):
-        return any(k == key for k,_ in self.buckets[self._index(key)])
-
-    def _resize(self):
-        old_pairs = [pair for bucket in self.buckets for pair in bucket]
-        self.capacity *= 2
-        self.buckets = [[] for _ in range(self.capacity)]
-        self.size = 0
-
-        for k,v in old_pairs:
-            index = hash_str(str(k),self.capacity)
-            self.buckets[index].append((k,v))
-            self.size += 1
 
 
 # ---------------------------------------------------------------- Q3
