@@ -148,6 +148,6 @@ if __name__ == "__main__":
     stability_experiment()
     the_worst_case()
     print("== day12 全部通过 ==")
+    print("=== 收工：git add . && git commit -m 'day12: 三种排序' ===")
 
 
-print("=== 收工：git add . && git commit -m 'day12: 三种排序' ===")
