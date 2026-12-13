@@ -11,33 +11,12 @@
 #   python day09.py
 
 
-from day08 import Node
+from data_structures import Node,Stack
 
 
 # ---------------------------------------------------------------- Q1
 # 用 list 实现 Stack：push / pop / peek / is_empty / __len__
 # pop 在空栈上要抛 IndexError("栈是空的")，不能返回 None 蒙混过去
-class Stack:
-    def __init__(self):
-        self.items = []
-
-    def push(self, value):
-        """入栈。O(1)"""
-        self.items.append(value)
-
-    def pop(self):
-        """出栈并返回。O(1)"""
-        return self.items.pop()
-
-    def peek(self):
-        """看一眼栈顶但不弹出。O(1)"""
-        return self.items[-1]
-
-    def is_empty(self):
-        return not self.items
-
-    def __len__(self):
-        return len(self.items)
 
 # ---------------------------------------------------------------- Q2
 # 用你写的 Stack 判断括号是否匹配：()[]{} 三种括号
