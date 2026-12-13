@@ -10,13 +10,9 @@
 #   python day11.py
 
 from collections import deque
+from data_structures import TreeNode
 # ---------------------------------------------------------------- Q1
 # 写 TreeNode 类：value / left / right，默认都是 None
-class TreeNode:
-    def __init__(self, value, left=None, right=None):
-        self.value = value
-        self.left = left
-        self.right = right
 
 
 # ---------------------------------------------------------------- Q2
@@ -98,6 +94,8 @@ def postorder(node):
 # 中序要想清楚：一路向左压栈，到底了再弹。
 # TODO
 def preorder_iter(node):
+    if node is None:
+        result = []
     stack = [node]
     result = []
     while stack:
@@ -126,6 +124,7 @@ def inorder_iter(node):
 # ---------------------------------------------------------------- Q5
 # 层序遍历（BFS）：用队列，一层一层地输出，返回 [1, 2, 3, 4, 5, 6]
 # 进阶（可选）：返回 [[1], [2, 3], [4, 5, 6]] 这种按层分组的形式
+
 #def level_order(node):
     result = []
     next_level = 1
