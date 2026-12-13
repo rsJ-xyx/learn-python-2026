@@ -187,6 +187,6 @@ if __name__ == "__main__":
     assert empty.to_list() == []
 
     print("== day08 全部通过 ==")
+    print("=== 收工：git add . && git commit -m 'day08: 单链表' ===")
 
 
-print("=== 收工：git add . && git commit -m 'day08: 单链表' ===")
