@@ -95,7 +95,7 @@ def postorder(node):
 # TODO
 def preorder_iter(node):
     if node is None:
-        result = []
+        return []
     stack = [node]
     result = []
     while stack:
