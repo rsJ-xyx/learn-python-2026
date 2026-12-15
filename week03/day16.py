@@ -23,27 +23,44 @@ from collections import Counter
 #   找 root 下所有以 suffix 结尾的文件（递归），按文件大小从大到小排序
 #   提示：Path(root).rglob(f"*{suffix}") 或 rglob("*") + path.suffix
 #   stat().st_size 是字节数
-# TODO
 def list_by_suffix(root, suffix=".py"):
-    raise NotImplementedError
+    list_path = [path for path in Path(root).rglob(f"*{suffix}") if path.is_file()]
+    return sorted(list_path, key=lambda x: x.stat().st_size, reverse=True)
 
 
 # ---------------------------------------------------------------- Q2
 # 写 count_by_suffix(root) -> dict[str, int]
 #   统计每种后缀各有多少个文件（没有后缀记为 "[no ext]"），按数量从多到少返回
 #   提示：Counter，然后 most_common()
-# TODO
 def count_by_suffix(root):
-    raise NotImplementedError
+    c = Counter()
+    for path in Path(root).rglob("*"):
+        if path.is_file():
+            ext = path.suffix or "[no ext]"
+            c[ext] += 1
+    return dict(c.most_common())
 
 
 # ---------------------------------------------------------------- Q3
 # 写 plan_rename(root) -> list[tuple[Path, Path]]：**只算不改**
 #   把所有文件名里的空格换成下划线；没有空格的文件不参与
 #   返回 [(旧路径, 新路径), ...]，长度就是"要改几个"
-# TODO
 def plan_rename(root):
-    raise NotImplementedError
+    result = []
+    root = Path(root)
+
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+
+        if " " in p.name:
+            new_name = p.name.replace(" ", "_")
+            new_path = p.with_name(new_name)
+            if new_path.exists():
+                continue
+            result.append((p, new_path))
+
+    return result
 
 
 # ---------------------------------------------------------------- Q4
@@ -52,9 +69,22 @@ def plan_rename(root):
 #   dry_run=False 时真的改名，返回实际改成功的个数
 #   如果新路径已存在，跳过并打印提示（不覆盖）
 # 提示：Path.rename()
-# TODO
 def apply_rename(plan, dry_run=True):
-    raise NotImplementedError
+    true_apply_count = 0
+
+    if dry_run:
+        for path, new_path in plan:
+            print(f"{path:<8} -> {new_path:>10}")
+        return 0
+
+    else:
+        for path, new_path in plan:
+            if new_path.exists():
+                print(f"已存在(跳过):{new_path}")
+                continue
+            path.rename(new_path)
+            true_apply_count += 1
+        return true_apply_count
 
 
 # ---------------------------------------------------------------- Q5
@@ -65,19 +95,53 @@ def apply_rename(plan, dry_run=True):
 #   注意：只处理第一层的文件，不要动子目录里的；同名目标存在时跳过
 # TODO
 def organize(root, dry_run=True):
-    raise NotImplementedError
+    root = Path(root)
+    category_map = {
+        ".jpg": "images",
+        ".png": "images",
+        ".txt": "docs",
+        ".md": "docs",
+        ".pdf": "docs",
+    }
+    moved = 0
+
+    for p in list(root.iterdir()):
+        if not p.is_file():
+            continue
+
+        category = category_map.get(p.suffix.lower(), "others")
+        target_dir = root / category
+        target = target_dir / p.name
+
+        if target.exists():
+            print(f"跳过(已存在): {target.name}")
+            continue
+
+        if dry_run:
+            print(f"将移动: {p.name} -> {category}/")
+            moved += 1
+            continue
+
+        target_dir.mkdir(exist_ok=True)
+        p.rename(target)
+        moved += 1
+
+    return moved
 
 
 # ---------------------------------------------------------------- Q6（思考题，只写注释）
 # 为什么所有"批量修改文件"的功能都要先做 dry-run？举一个真实会出事的场景。
 # 提示：想想"把 .py 都改成 .txt"会发生什么。
-# TODO
+"""
+把 .py 批量改成 .txt，Git 会认定“所有文件都被删了又新建”，
+历史断了；更糟的是如果项目里有 setup.py、.pyi 这类依赖扩展名的文件，改完程序直接跑不起来，而且批量操作后想回滚都难。
+"""
+
 
 
 # ================================================================ 自测
 if __name__ == "__main__":
     import tempfile
-    import shutil
 
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -124,6 +188,18 @@ if __name__ == "__main__":
         assert (root / "docs" / "note.md").exists()
         assert (root / "others" / "README").exists()
         assert (root / "sub" / "inner.txt").exists(), "子目录里的文件不该动"
+
+    # 冲突场景：目标已存在时两个函数都应该跳过
+    with tempfile.TemporaryDirectory() as d2:
+        root2 = Path(d2)
+        (root2 / "a b.txt").write_text("新内容", encoding="utf-8")
+        (root2 / "a_b.txt").write_text("旧内容", encoding="utf-8")
+
+        plan2 = plan_rename(root2)
+        assert plan2 == [], "目标已存在，不该进计划"
+
+        apply_rename([(root2 / "a b.txt", root2 / "a_b.txt")], dry_run=False)
+        assert (root2 / "a_b.txt").read_text(encoding="utf-8") == "旧内容", "不能覆盖"
 
     print("== day16 全部通过 ==")
     print("=== 收工：git add . && git commit -m 'day16: pathlib 文件操作' ===")
