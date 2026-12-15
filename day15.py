@@ -21,28 +21,46 @@
 #   __str__  → "张三: 100.00 元"
 #   __repr__ → "Account('张三', 100.0)"
 #   __eq__   → 名字和余额都相同才算相等；和其他类型比较返回 NotImplemented
-# TODO
 class Account:
     def __init__(self, name, balance=0):
         self.name = name
-        self._balance = balance
+        self._balance = float(balance)
 
     def __str__(self):
-        raise NotImplementedError
+        return f"{self.name}: {self._balance:.2f} 元"
 
     def __repr__(self):
-        raise NotImplementedError
+        return f"Account({self.name!r}, {self._balance!r})"
 
     def __eq__(self, other):
-        raise NotImplementedError
+        if not isinstance(other, Account):
+            return NotImplemented
+        return self.name == other.name and self._balance == other._balance
+
+    @property
+    def balance(self):
+        return self._balance
+
+    @balance.setter
+    def balance(self, value):
+        if value < 0:
+            raise ValueError("余额不能为负")
+        self._balance = float(value)
+
 
     def deposit(self, amount):
-        """存入，返回新余额。"""
-        raise NotImplementedError
+        if amount <= 0:
+            raise ValueError("存入金额必须大于0")
+        self._balance += amount
+        return self._balance
 
     def withdraw(self, amount):
-        """取出，返回新余额。余额不足抛 ValueError。"""
-        raise NotImplementedError
+        if amount <= 0:
+            raise ValueError("取出的钱必须大于0")
+        if amount > self._balance:
+            raise ValueError("余额不足")
+        self._balance -= amount
+        return self._balance
 
 
 # ---------------------------------------------------------------- Q2
@@ -52,13 +70,17 @@ class Account:
 # 要求用 super().__init__ 复用父类的初始化，只写"多出来的部分"。
 #
 # 思考（写注释）：为什么 SavingsAccount 的 __str__ 不用重写？
-# TODO
+"""
+SavingsAccount的__str__直接继承了父类Account的__str__
+"""
 class SavingsAccount(Account):
     def __init__(self, name, balance=0, rate=0.02):
-        raise NotImplementedError
+        super().__init__(name, balance)
+        self.rate = rate
 
     def add_interest(self):
-        raise NotImplementedError
+        self._balance += self.rate * self._balance
+        return self._balance
 
 
 # ---------------------------------------------------------------- Q3
@@ -67,23 +89,22 @@ class SavingsAccount(Account):
 #   add(song) 追加一首歌
 #   __len__ / __getitem__ / __contains__
 # __getitem__ 支持整数下标，顺便支持切片（直接交给内部 list 即可）
-# TODO
 class Playlist:
     def __init__(self, name):
         self.name = name
         self._songs = []
 
     def add(self, song):
-        raise NotImplementedError
+        self._songs.append(song)
 
     def __len__(self):
-        raise NotImplementedError
+        return len(self._songs)
 
     def __getitem__(self, index):
-        raise NotImplementedError
+        return self._songs[index]
 
     def __contains__(self, song):
-        raise NotImplementedError
+        return song in self._songs
 
 
 # ---------------------------------------------------------------- Q4
@@ -93,7 +114,7 @@ class Playlist:
 #   @balance.setter：赋值负数时抛 ValueError("余额不能为负")
 # 为的是让 a.balance = x 时能校验，同时外部读到的永远是合法余额。
 # 然后检查：deposit / withdraw / __str__ 都要能正常用 balance。
-# TODO
+
 
 
 # ---------------------------------------------------------------- Q5
@@ -101,7 +122,6 @@ class Playlist:
 #   Contact(name, phone, email="")
 # 要求：自动生成 __init__ / __repr__ / __eq__，不用手写；
 #       再加一个方法 label() -> "张三 (13800000000)"
-# TODO
 from dataclasses import dataclass
 
 
@@ -112,15 +132,16 @@ class Contact:
     email: str = ""
 
     def label(self):
-        raise NotImplementedError
+        return "{} ({})".format(self.name,self.phone)
 
 
 # ---------------------------------------------------------------- Q6（思考题，只写注释）
 # __str__ 和 __repr__ 有什么区别？什么时候该各自返回什么？
 # 提示：print() 用哪个？交互式命令行里敲对象名用哪个？调试时想看哪个？
-# TODO
-
-
+"""
+__str__适合用户查看，__repr__适合编程员查看,用户界面返回__str__，调试时返回__repr__
+print()用__str__，命令框和调试时用__repr__
+"""
 # ================================================================ 自测
 if __name__ == "__main__":
     a = Account("张三", 100)
@@ -128,6 +149,7 @@ if __name__ == "__main__":
     assert a.withdraw(30) == 120
     assert str(a) == "张三: 120.00 元", f"__str__ 不对: {str(a)!r}"
     assert repr(a) == "Account('张三', 120.0)", f"__repr__ 不对: {repr(a)!r}"
+    assert repr(Account("张三", 100.05)) == "Account('张三', 100.05)", "repr 不能丢精度"
     assert a == Account("张三", 120)
     assert a != Account("李四", 120)
     assert (a == "张三") is False, "和其他类型比较应为 False"
