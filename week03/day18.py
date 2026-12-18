@@ -9,7 +9,7 @@
 #
 # 两个新东西：
 #   argparse —— 把 argv 解析成参数对象
-#   logging  —— 比 print 更适合记录"程序在干什么"
+#   logging  —— 比 print 更适合记录 "程序在干什么"
 #
 #   python day18.py --help
 #   python day18.py
@@ -18,6 +18,7 @@ import argparse
 import logging
 import sys
 from datetime import date
+from logging import basicConfig
 
 from day17 import add_record, load_records, save_records, summarize_by_category
 
@@ -28,10 +29,9 @@ DEFAULT_FILE = "ledger.json"
 #   basicConfig(level=DEBUG if verbose else INFO,
 #               format="%(asctime)s %(levelname)s %(message)s")
 #   日志默认输出到 stderr，不要往 stdout 打（stdout 留给成果输出）
-# TODO
 def setup_logging(verbose=False):
-    raise NotImplementedError
-
+    basicConfig(level=logging.DEBUG if verbose else logging.INFO,
+                format="%(asctime)s - %(levelname)s - %(message)s")
 
 # ---------------------------------------------------------------- Q2
 # 写 build_parser() -> argparse.ArgumentParser：
@@ -43,7 +43,6 @@ def setup_logging(verbose=False):
 #   要求：没有子命令时报错（subparsers 的 required=True）
 #
 #   下面给了 add 的完整写法当范例，照葫芦画瓢补 list 和 sum。
-# TODO
 def build_parser():
     parser = argparse.ArgumentParser(prog="ledger", description="一个最小的记账本")
     parser.add_argument("-v", "--verbose", action="store_true", help="输出调试日志")
@@ -57,8 +56,14 @@ def build_parser():
     p_add.add_argument("--note", default="", help="备注")
     p_add.add_argument("--file", default=DEFAULT_FILE, help="数据文件")
 
-    # TODO: 补 list 和 sum 两个子命令，各自带 --file
-    raise NotImplementedError
+    p_list = sub.add_parser("list",help="输出记录为列表")
+    p_list.add_argument("--file", default=DEFAULT_FILE)
+
+    p_sum = sub.add_parser("sum",help="账本金额求和")
+    p_sum.add_argument("--file", default=DEFAULT_FILE)
+
+    return parser
+
 
 
 # ---------------------------------------------------------------- Q3
@@ -70,21 +75,39 @@ def build_parser():
 #   - 用 logging.info 记录一条 "已添加 ..."
 # TODO
 def cmd_add(args):
-    raise NotImplementedError
+    records = load_records(args.file)
+    try:
+        add_record(records,args.date or date.today().isoformat(),args.amount, args.category, args.note)
+    except ValueError as e:
+        print(f"添加失败:{e}")
+        return 1
 
+    save_records(records,args.file)
+    logging.info(f"已添加{args.amount}元({args.category})")
+    return 0
 
 # ---------------------------------------------------------------- Q4
 # 写 cmd_list(args) -> int 和 cmd_sum(args) -> int：
 #   list：打印每条记录，没有记录时打印"暂无记录"
 #   sum ：打印总额 + 按分类的汇总
 #   都返回 0
-# TODO
 def cmd_list(args):
-    raise NotImplementedError
-
+    records = load_records(args.file)
+    if not records:
+        print("暂无记录")
+    else:
+        for record in records:
+            print(record)
+    return 0
 
 def cmd_sum(args):
-    raise NotImplementedError
+    records = load_records(args.file)
+    sum_ = 0
+    for record in records:
+        sum_ += record["amount"]
+    print(f"总金额为:{sum_}")
+    print(summarize_by_category(records))
+    return 0
 
 
 # ---------------------------------------------------------------- Q5
@@ -95,23 +118,35 @@ def cmd_sum(args):
 #   setup_logging(args.verbose)
 #   return run(args)
 # 最后 if __name__ == "__main__": sys.exit(main())
-# TODO
 def run(args):
-    raise NotImplementedError
-
+    if args.command == "add":
+        return cmd_add(args)
+    elif args.command == "list":
+        return cmd_list(args)
+    elif args.command == "sum":
+        return cmd_sum(args)
 
 def main(argv=None):
-    raise NotImplementedError
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    setup_logging(args.verbose)
+    return run(args)
 
 
 # ---------------------------------------------------------------- Q6（思考题，只写注释）
 # 为什么日志用 logging 而不是 print？至少写三条区别。
 # 提示：开关、级别、输出位置、格式、库的作者能不能控制主程序的 print。
-# TODO
-
+"""
+logging能查看不同的等级，print不行
+logging能在输入参数时改变查看的等级，print只能删掉代码重写
+logging输出在stderr流，而print输出在stdout流
+"""
 
 # ================================================================ 自测
 if __name__ == "__main__":
+    if len(sys.argv) > 1:          # 带参数时走命令行，不带参数时跑自测
+        sys.exit(main())
+
     import tempfile, os
 
     tmp = os.path.join(tempfile.gettempdir(), "test_ledger_cli.json")
