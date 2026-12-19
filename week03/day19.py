@@ -13,14 +13,27 @@ import os
 import time
 import unittest
 
+try:
+    import day17                  # 直接运行脚本时，week03 目录在 sys.path 里
+except ImportError:
+    from week03 import day17      # PyCharm unittest runner 从仓库根目录导入时
 # ---------------------------------------------------------------- Q1
 # 定义异常体系：
 #   class LedgerError(Exception): ...        # 根异常
 #   class InvalidAmountError(LedgerError): ...
 #   class InvalidDateError(LedgerError): ...
 # 要求：调用方只 catch LedgerError 就能接住所有子类异常。
-# TODO
+class LedgerError(Exception):
+    """记账本相关错误的根异常"""
+    pass
 
+class InvalidAmountError(LedgerError):
+    """金额不合法"""
+    pass
+
+class InvalidDateError(LedgerError):
+    """日期不合法"""
+    pass
 
 # ---------------------------------------------------------------- Q2
 # 写 check_amount(amount)：
@@ -31,13 +44,20 @@ import unittest
 #   用 day17.parse_date，把 ValueError 转成 InvalidDateError
 #   **保留原始异常**：raise InvalidDateError(...) from e
 #   思考：为什么要 from e？（写注释）
-# TODO
 def check_amount(amount):
-    raise NotImplementedError
+    if not isinstance(amount, (int,float)):
+        raise InvalidAmountError("金额必须是数字")
+    if amount <= 0:
+        raise InvalidAmountError("金额必须大于0")
 
 
 def check_date(date_str):
-    raise NotImplementedError
+    try:
+        day17.parse_date(date_str)
+    except ValueError as e:
+        # 保留原始异常：e.__cause__ 指向原 ValueError，traceback 里能看到真正原因
+        raise InvalidDateError(f"日期不合法:{date_str!r}") from e
+
 
 
 # ---------------------------------------------------------------- Q3
@@ -52,8 +72,15 @@ def check_date(date_str):
 #
 # 要求：无论 with 块里是否抛异常，都能正确收尾（用 try/finally）。
 # 然后写一句 with timer(): 的用法示例。
-# TODO
+from contextlib import contextmanager
 
+@contextmanager
+def timer(label="用时"):
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        print(f"{label}: {time.perf_counter() - start:.4f}s")
 
 # ---------------------------------------------------------------- Q4
 # 用 unittest 给 check_amount 写测试：
@@ -62,23 +89,36 @@ def check_date(date_str):
 #       def test_negative(self): self.assertRaises(InvalidAmountError, check_amount, -1)
 #       def test_not_number(self): ...
 # 写在下面的“自测”区里，并用 unittest.TextTestRunner(...).run(...) 跑。
-# TODO
+class TestCheckAmount(unittest.TestCase):
 
+    def test_ok(self):
+        self.assertIsNone(check_amount(10))
+
+    def test_negative(self):
+        self.assertRaises(InvalidAmountError, check_amount, -1)
+
+    def test_not_number(self):
+        self.assertRaises(InvalidAmountError, check_amount, "abc")
 
 # ---------------------------------------------------------------- Q5
 # 写 get_data_file() -> str：
 #   优先读环境变量 LEDGER_FILE；
 #   没有就用默认值 "ledger.json"（或者更稳：Path.home() / ".ledger.json"）
 # 提示：os.environ.get("LEDGER_FILE", "ledger.json")
-# TODO
 def get_data_file():
-    raise NotImplementedError
-
+    record = os.environ.get("LEDGER_FILE", "ledger.json")
+    return record
 
 # ---------------------------------------------------------------- Q6（思考题，只写注释）
 # try / except / else / finally 四个子句各自在什么时候执行？
 # 写一句：如果 with 块里 raise 了，@contextmanager 里的 finally 还会跑吗？
-# TODO
+#finally会继续跑
+"""
+try中代码会首先按顺序执行在抛错时之后的代码不执行
+except会在try中捕捉到错误时执行
+else会在try中代码不出错时执行
+finally会在最后执行
+"""
 
 
 # ================================================================ 自测
@@ -124,7 +164,7 @@ if __name__ == "__main__":
         os.environ.pop("LEDGER_FILE", None)
 
     # 5) unittest
-    suite = unittest.TestLoader().loadTestsFromName("TestCheckAmount")
+    suite = unittest.TestLoader().loadTestsFromTestCase(TestCheckAmount)
     result = unittest.TextTestRunner(verbosity=0).run(suite)
     assert result.wasSuccessful(), "unittest 没通过"
 
